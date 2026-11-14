@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reifendruck">
+<meta name="theme-color" content="#0f1115">
+<title>Reifendruck</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<style>
+:root{
+  --bg:#f4f5f7; --card:#ffffff; --text:#14161a; --muted:#6b7280; --line:#e3e5ea;
+  --accent:#e4572e; --accent-ink:#ffffff; --chip:#eef0f3; --warn-bg:#fff4e5; --warn:#9a5b00;
+  --info-bg:#eaf2ff; --info:#1d4ed8; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1115; --card:#181b21; --text:#eef0f3; --muted:#9aa1ad; --line:#2a2f38;
+    --accent:#ff6a3d; --accent-ink:#111; --chip:#232831; --warn-bg:#3a2a10; --warn:#ffcf87;
+    --info-bg:#16233d; --info:#9cc0ff; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+header.top{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 4px}
+header.top h1{font-size:28px;margin:0;letter-spacing:-.02em}
+header.top p{margin:2px 0 0;color:var(--muted);font-size:14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 4px 8px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.card+.card{margin-top:12px}
+.row{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--chip);color:var(--text);border-radius:999px;
+  padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--text);padding:7px 8px;border-radius:8px;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.result{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wheel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.wheel .lbl{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.wheel .big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+.wheel .unit{font-size:18px;font-weight:600;color:var(--muted);margin-left:2px}
+.wheel .pump{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px}
+.wheel .pump b{font-size:20px;font-variant-numeric:tabular-nums}
+.wheel .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.note{border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.info{background:var(--info-bg);color:var(--info)}
+.wx{display:flex;align-items:center;gap:14px}
+.wx .icon{font-size:38px;line-height:1}
+.wx .temp{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+label.f{display:block;margin-top:12px;font-size:14px;color:var(--muted)}
+label.f>span{display:block;margin-bottom:4px}
+input[type=text],input[type=number],input[type=search],select{width:100%;font:inherit;color:var(--text);background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+button.btn{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--chip);color:var(--text);font-weight:600}
+button.btn.primary{background:var(--accent);color:var(--accent-ink)}
+button.btn.danger{background:transparent;color:#d33;border:1px solid currentColor}
+button.btn.block{width:100%}
+button.link{border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:0;font-weight:600}
+.bike{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bike h3{margin:0;font-size:17px}
+.badge{display:inline-block;font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.results-list button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--text);padding:10px 2px;font:inherit;cursor:pointer}
+details summary{cursor:pointer;color:var(--muted);font-size:14px}
+details table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+details td{padding:4px 0;border-bottom:1px solid var(--line)}
+details td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{flex:1;max-width:200px;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px;cursor:pointer}
+nav.tabs button .i{display:block;font-size:22px}
+nav.tabs button.on{color:var(--accent);font-weight:600}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:18px}
+dialog h3{margin:0 0 4px}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding:4px 12px 12px}
+legend{font-weight:600;padding:0 6px;font-size:14px}
+.check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.actions .sp{flex:1}
+.hidden{display:none!important}
+.disclaimer{font-size:12px;color:var(--muted);margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Reifendruck</h1>
+  <p id="subtitle">Rennrad-Reifendruck nach Wetter, Belag &amp; Gewicht</p>
+</header>
+<main id="view"></main>
+
+<nav class="tabs">
+  <button data-tab="home"><span class="i">🎯</span>Druck</button>
+  <button data-tab="garage"><span class="i">🚲</span>Garage</button>
+  <button data-tab="profile"><span class="i">👤</span>Profil</button>
+</nav>
+
+<dialog id="bikeDialog"><form id="bikeForm" method="dialog"></form></dialog>
+
+<script>
+"use strict";
+/* ================= Konstanten (Kalibrierung) ================= */
+const STORE_KEY = 'reifendruck.v1';
+const BAR_TO_PSI = 14.5038;
+const P_ATM = 1.013;            // bar
+const HOOKLESS_MAX = 5.0;       // bar, ETRTO/ISO-Limit
+const WET_F = 0.93;
+const INCH = 25.4;
+// Kategorien. REF = Hinterrad bei 80 kg Systemgewicht (Breite in mm -> bar).
+//  Rennrad: normaler Asphalt, Butylschlauch, Referenzfelge 19 mm innen.
+//  MTB:     gemischtes Gelände, Tubeless, Referenzfelge 30 mm innen.
+const CATS = {
+  road: {
+    label:'Rennrad', icon:'🚲', minBar:2.0, rimRef:19, frontShare:45, weight:8, widthUnit:'mm',
+    ref:[[23,6.9],[25,6.0],[28,5.0],[30,4.6],[32,4.1],[35,3.6]],
+    typeF:{tubeless:0.95, tubeTPU:0.97, tubeLatex:0.97, tubeButyl:1.00, tubular:1.00},
+    // Regler 0 = Komfort, 50 = Ausgewogen, 100 = Rennen (geringster Rollwiderstand)
+    style:{left:'Komfort', right:'Rennen', lo:-0.08, hi:+0.05,
+      steps:['Komfort','Eher komfortabel','Ausgewogen','Sportlich','Rennen – optimal']},
+  },
+  mtb: {
+    label:'MTB', icon:'🚵', minBar:0.8, rimRef:30, frontShare:40, weight:13, widthUnit:'in',
+    ref:[[50,2.0],[56,1.75],[61,1.55],[66,1.38]],
+    typeF:{tubeless:1.00, tubeTPU:1.08, tubeLatex:1.08, tubeButyl:1.12},
+    // Regler 0 = nur Straße/Asphalt, 50 = gemischt, 100 = Trail/Offroad
+    style:{left:'Straße', right:'Offroad', lo:+0.20, hi:-0.12,
+      steps:['Asphalt / Straße','Überwiegend Straße','Gemischt','Überwiegend Trail','Offroad / Trail']},
+  },
+};
+const catOf = b => CATS[b && b.category] ? b.category : 'road';
+const SURFACES = [
+  {id:'perfect', label:'Perfekter Asphalt', f:1.03},
+  {id:'normal',  label:'Normaler Asphalt',  f:1.00},
+  {id:'worn',    label:'Abgefahren / Flicken', f:0.95},
+  {id:'rough',   label:'Rau / grob',        f:0.90},
+  {id:'cobbles', label:'Kopfsteinpflaster', f:0.85},
+  {id:'gravel',  label:'Schotter',          f:0.80},
+];
+const TIRE_TYPES = {
+  tubeless:  {label:'Tubeless (mit Dichtmilch)', short:'Tubeless'},
+  tubeTPU:   {label:'TPU-Schlauch',              short:'TPU-Schlauch'},
+  tubeLatex: {label:'Latex-Schlauch',            short:'Latex-Schlauch'},
+  tubeButyl: {label:'Butyl-Schlauch',            short:'Butyl-Schlauch'},
+  tubular:   {label:'Schlauchreifen (geklebt)',  short:'Schlauchreifen'},
+};
+// Gängige Reifen. tr = tubeless-ready. Breiten: Rennrad in mm, MTB in Zoll.
+// Breiten = typisches Angebot; Max-Druck bitte von der Reifenflanke übernehmen.
+const ROAD_MODELS = [
+  {id:'conti-gp5000str',   brand:'Continental', name:'Grand Prix 5000 S TR',       tr:true,  widths:[25,28,30,32]},
+  {id:'conti-gp5000astr',  brand:'Continental', name:'Grand Prix 5000 AS TR',      tr:true,  widths:[25,28,32]},
+  {id:'conti-gp5000',      brand:'Continental', name:'Grand Prix 5000 (Clincher)', tr:false, widths:[23,25,28,32]},
+  {id:'conti-gp4season',   brand:'Continental', name:'Grand Prix 4 Season',        tr:false, widths:[23,25,28,32]},
+  {id:'conti-gatorskin',   brand:'Continental', name:'Gatorskin',                  tr:false, widths:[23,25,28,32]},
+  {id:'pirelli-pzrtlr',    brand:'Pirelli',     name:'P Zero Race TLR',            tr:true,  widths:[26,28,30,32]},
+  {id:'pirelli-pzr',       brand:'Pirelli',     name:'P Zero Race (Clincher)',     tr:false, widths:[26,28,30]},
+  {id:'vittoria-corsapro', brand:'Vittoria',    name:'Corsa Pro TLR',              tr:true,  widths:[26,28,30,32]},
+  {id:'vittoria-next',     brand:'Vittoria',    name:'Corsa N.EXT',                tr:true,  widths:[24,26,28,30,32]},
+  {id:'vittoria-rubino',   brand:'Vittoria',    name:'Rubino Pro',                 tr:false, widths:[23,25,28,30]},
+  {id:'schwalbe-proone',   brand:'Schwalbe',    name:'Pro One TLE',                tr:true,  widths:[25,28,30,32]},
+  {id:'schwalbe-one',      brand:'Schwalbe',    name:'One',                        tr:false, widths:[25,28,30]},
+  {id:'spec-rapidair',     brand:'Specialized', name:'S-Works Turbo RapidAir 2BR', tr:true,  widths:[26,28,30]},
+  {id:'spec-turbo',        brand:'Specialized', name:'S-Works Turbo (Clincher)',   tr:false, widths:[24,26,28]},
+  {id:'michelin-powercup', brand:'Michelin',    name:'Power Cup TLR',              tr:true,  widths:[25,28,30,32]},
+  {id:'goodyear-f1r',      brand:'Goodyear',    name:'Eagle F1 R TLR',             tr:true,  widths:[25,28,30,32]},
+  {id:'panaracer-agilest', brand:'Panaracer',   name:'Agilest TLR',                tr:true,  widths:[25,28,30]},
+  {id:'zipp-tangente',     brand:'Zipp',        name:'Tangente Course R',          tr:true,  widths:[28,30]},
+];
+const MTB_MODELS = [
+  {id:'maxxis-dhf',        brand:'Maxxis',      name:'Minion DHF',          tr:true, widths:[2.3,2.5,2.6]},
+  {id:'maxxis-dhr2',       brand:'Maxxis',      name:'Minion DHR II',       tr:true, widths:[2.3,2.4,2.6]},
+  {id:'maxxis-assegai',    brand:'Maxxis',      name:'Assegai',             tr:true, widths:[2.5]},
+  {id:'maxxis-rekon',      brand:'Maxxis',      name:'Rekon',               tr:true, widths:[2.25,2.4,2.6]},
+  {id:'maxxis-rekonrace',  brand:'Maxxis',      name:'Rekon Race',          tr:true, widths:[2.25,2.4]},
+  {id:'maxxis-aspen',      brand:'Maxxis',      name:'Aspen',               tr:true, widths:[2.25,2.4]},
+  {id:'maxxis-ardentrace', brand:'Maxxis',      name:'Ardent Race',         tr:true, widths:[2.2,2.35]},
+  {id:'schwalbe-ralph',    brand:'Schwalbe',    name:'Racing Ralph',        tr:true, widths:[2.25,2.35]},
+  {id:'schwalbe-ray',      brand:'Schwalbe',    name:'Racing Ray',          tr:true, widths:[2.25,2.35]},
+  {id:'schwalbe-nobby',    brand:'Schwalbe',    name:'Nobby Nic',           tr:true, widths:[2.25,2.35,2.4,2.6]},
+  {id:'schwalbe-mary',     brand:'Schwalbe',    name:'Magic Mary',          tr:true, widths:[2.4,2.6]},
+  {id:'schwalbe-hans',     brand:'Schwalbe',    name:'Hans Dampf',          tr:true, widths:[2.35,2.6]},
+  {id:'conti-kryptotal',   brand:'Continental', name:'Kryptotal',           tr:true, widths:[2.4,2.6]},
+  {id:'conti-raceking',    brand:'Continental', name:'Race King',           tr:true, widths:[2.0,2.2]},
+  {id:'conti-crossking',   brand:'Continental', name:'Cross King',          tr:true, widths:[2.2,2.3]},
+  {id:'spec-butcher',      brand:'Specialized', name:'Butcher',             tr:true, widths:[2.3,2.6]},
+  {id:'spec-fasttrak',     brand:'Specialized', name:'Fast Trak',           tr:true, widths:[2.2,2.35]},
+  {id:'vittoria-mezcal',   brand:'Vittoria',    name:'Mezcal',              tr:true, widths:[2.25,2.35,2.6]},
+  {id:'vittoria-barzo',    brand:'Vittoria',    name:'Barzo',               tr:true, widths:[2.25,2.35,2.4]},
+  {id:'pirelli-scorpionxc',brand:'Pirelli',     name:'Scorpion XC RC',      tr:true, widths:[2.2,2.4]},
+  {id:'pirelli-scorpionen',brand:'Pirelli',     name:'Scorpion Enduro S',   tr:true, widths:[2.4,2.6]},
+];
+ROAD_MODELS.forEach(m => m.cat = 'road');
+MTB_MODELS.forEach(m => m.cat = 'mtb');
+const TIRE_MODELS = ROAD_MODELS.concat(MTB_MODELS);
+const modelById = id => TIRE_MODELS.find(m => m.id === id) || null;
+const modelsFor = cat => TIRE_MODELS.filter(m => m.cat === cat);
+// Breite anzeigen/eingeben: Rennrad mm, MTB Zoll (intern immer mm)
+const toDisp = (mm, cat) => CATS[cat].widthUnit === 'in' ? Math.round(mm / INCH * 100) / 100 : Math.round(mm);
+const fromDisp = (v, cat) => CATS[cat].widthUnit === 'in' ? v * INCH : v;
+const widthLbl = (mm, cat) => CATS[cat].widthUnit === 'in' ? `${num(toDisp(mm, cat), 2).replace(/,?0+$/, '')}″` : `${Math.round(mm)} mm`;
+function styleFactor(cat, s){
+  const st = CATS[cat].style; s = Math.min(100, Math.max(0, s ?? 50));
+  return s < 50 ? 1 + st.lo * (50 - s) / 50 : 1 + st.hi * (s - 50) / 50;
+}
+const styleLabel = (cat, s) => CATS[cat].style.steps[Math.min(4, Math.floor((s ?? 50) / 20))];
+
+/* ================= Berechnung ================= */
+function lerp(a, b, w){ return a[1] + (w - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); }
+function refPressure(w, cat){
+  const REF = CATS[cat].ref, min = CATS[cat].minBar;
+  if (w <= REF[0][0]) return lerp(REF[0], REF[1], w);
+  for (let i = 1; i < REF.length; i++) if (w <= REF[i][0]) return lerp(REF[i-1], REF[i], w);
+  return Math.max(min, lerp(REF[REF.length-2], REF[REF.length-1], w));
+}
+const effectiveWidth = (t, cat) => t.width + 0.4 * (t.rimInner - CATS[cat].rimRef);
+
+function calcWheel(tire, isFront, ctx){
+  const cat = ctx.cat;
+  const wEff = effectiveWidth(tire, cat);
+  const pRef = refPressure(wEff, cat);
+  const typeF = CATS[cat].typeF[tire.type] ?? 1;
+  let p = pRef * ctx.weightF;
+  if (isFront) p *= ctx.frontF;
+  p *= ctx.surfaceF * typeF * (ctx.wet ? WET_F : 1) * ctx.styleF;
+  const MIN_BAR = CATS[cat].minBar;
+
+  const notes = [];
+  let max = Infinity, maxLbl = '';
+  if (tire.rimType === 'hookless'){ max = HOOKLESS_MAX; maxLbl = 'Hookless-Limit'; }
+  if (tire.max && tire.max < max){ max = tire.max; maxLbl = 'Reifen-Maximum'; }
+  const min = Math.max(MIN_BAR, tire.min || 0);
+  let target = p;
+  if (target > max){ target = max; notes.push(`${maxLbl}: auf ${fmtP(max)} begrenzt`); }
+  if (target < min){ target = min; notes.push(`Auf Mindestdruck ${fmtP(min)} angehoben`); }
+  // Gay-Lussac: im Warmen pumpen, draußen fahren
+  let pump = (target + P_ATM) * (ctx.tPump + 273.15) / (ctx.tOut + 273.15) - P_ATM;
+  if (pump > max){ pump = max; notes.push(`Pumpdruck auf ${maxLbl} begrenzt`); }
+  const model = modelById(tire.model);
+  if (model && !model.tr && tire.rimType === 'hookless') notes.push(`${model.name} ist nicht tubeless-ready – auf Hookless-Felgen nicht zulässig`);
+  if (model && !model.tr && tire.type === 'tubeless') notes.push(`${model.name} ist nicht tubeless-tauglich – Schlauch verwenden`);
+  return {target, pump, wEff, pRef, typeF, notes};
+}
+
+function calculate(profile, bike, cond){
+  const mSys = profile.weight + profile.gear + bike.weight;
+  const s = Math.min(0.6, Math.max(0.3, bike.frontShare / 100));
+  const cat = catOf(bike);
+  const ctx = {
+    mSys, cat,
+    weightF: 1 + 0.9 * (mSys / 80 - 1),
+    frontF: Math.pow(s / (1 - s), 0.4),
+    // MTB: Belag steckt im Straße↔Offroad-Regler
+    surfaceF: cat === 'mtb' ? 1 : (SURFACES.find(x => x.id === cond.surface) || SURFACES[1]).f,
+    wet: cond.wet,
+    styleF: styleFactor(cat, bike.style),
+    tPump: profile.tPump,
+    tOut: cond.tOut,
+  };
+  return {
+    ctx,
+    front: calcWheel(bike.front, true, ctx),
+    rear: calcWheel(rearTire(bike), false, ctx),
+  };
+}
+
+/* ================= Zustand ================= */
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+const defaultTire = (cat = 'road') => cat === 'mtb'
+  ? {model:'maxxis-rekon', type:'tubeless', width:2.4 * INCH, rimInner:30, rimType:'hookless', max:null, min:null}
+  : {model:'conti-gp5000str', type:'tubeless', width:28, rimInner:21, rimType:'hooked', max:null, min:null};
+const newBike = (name, cat = 'road') => ({id:uid(), name, category:cat, style:50, weight:CATS[cat].weight, frontShare:CATS[cat].frontShare,
+  sameRear:true, front:defaultTire(cat), rear:defaultTire(cat)});
+const DEFAULTS = {
+  profile:{weight:75, gear:2, unit:'bar', tPump:20},
+  bikes:[], defaultBikeId:null, selectedBikeId:null,
+  surface:'normal', wetMode:'auto', location:null,
+};
+let state = load();
+let tab = 'home';
+let weather = null, weatherErr = '', weatherLoading = false;
+let ui = {startIdx:-1, manualTemp:null, searchResults:null, searchQuery:''};
+
+function load(){
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){}
+  s = Object.assign({}, DEFAULTS, s || {});
+  s.profile = Object.assign({}, DEFAULTS.profile, s.profile || {});
+  if (!Array.isArray(s.bikes) || !s.bikes.length){
+    const b = newBike('Mein Rennrad'); s.bikes = [b]; s.defaultBikeId = b.id;
+  }
+  // Migration älterer Daten: Kategorie + Fahrstil-Regler pro Rad (früher globaler Komfort-Regler -1…+1)
+  const oldComfort = s.profile.comfort;
+  s.bikes.forEach(b => {
+    if (!b.category) b.category = 'road';
+    if (b.style == null) b.style = typeof oldComfort === 'number' ? Math.round(50 + 50 * oldComfort) : 50;
+  });
+  delete s.profile.comfort;
+  if (!s.bikes.some(b => b.id === s.selectedBikeId)) s.selectedBikeId = s.defaultBikeId || s.bikes[0].id;
+  return s;
+}
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+const currentBike = () => state.bikes.find(b => b.id === state.selectedBikeId) || state.bikes[0];
+const rearTire = b => b.sameRear ? b.front : b.rear;
+
+/* ================= Formatierung ================= */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (x, d) => x.toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
+function pVal(bar){
+  return state.profile.unit === 'psi' ? num(Math.round(bar * BAR_TO_PSI), 0) : num(Math.round(bar / 0.05) * 0.05, 2);
+}
+const unitLbl = () => state.profile.unit === 'psi' ? 'psi' : 'bar';
+const fmtP = bar => `${pVal(bar)} ${unitLbl()}`;
+const parseNum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+function wxIcon(code){
+  if (code == null) return '🌡️';
+  if (code === 0) return '☀️';
+  if (code <= 2) return '🌤️';
+  if (code === 3) return '☁️';
+  if (code <= 48) return '🌫️';
+  if (code <= 67) return '🌧️';
+  if (code <= 77) return '🌨️';
+  if (code <= 82) return '🌦️';
+  if (code <= 86) return '🌨️';
+  return '⛈️';
+}
+
+/* ================= Wetter (Open-Meteo) ================= */
+async function loadWeather(){
+  if (!state.location) return;
+  weatherLoading = true; weatherErr = ''; render();
+  const {lat, lon} = state.location;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}`
+    + `&current=temperature_2m,precipitation,weather_code`
+    + `&hourly=temperature_2m,precipitation,precipitation_probability,weather_code`
+    + `&timezone=auto&forecast_days=2`;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    const nowHour = d.current.time.slice(0, 13) + ':00';
+    const hours = d.hourly.time.map((t, i) => ({
+      time:t, temp:d.hourly.temperature_2m[i], precip:d.hourly.precipitation[i],
+      prob:d.hourly.precipitation_probability ? d.hourly.precipitation_probability[i] : null,
+      code:d.hourly.weather_code[i],
+    }));
+    const start = Math.max(0, hours.findIndex(h => h.time >= nowHour));
+    const nowH = hours[start] || {};
+    weather = {
+      current:{temp:d.current.temperature_2m, precip:d.current.precipitation, code:d.current.weather_code, prob:nowH.prob},
+      hours:hours.slice(start + 1, start + 25),
+    };
+    if (ui.startIdx >= weather.hours.length) ui.startIdx = -1;
+  } catch(e){
+    weatherErr = 'Wetter konnte nicht geladen werden (' + e.message + ').';
+  }
+  weatherLoading = false; render();
+}
+
+function useMyLocation(){
+  if (!navigator.geolocation){ weatherErr = 'Standort wird von diesem Browser nicht unterstützt.'; render(); return; }
+  weatherLoading = true; weatherErr = ''; render();
+  navigator.geolocation.getCurrentPosition(
+    pos => { state.location = {name:'Aktueller Standort', lat:pos.coords.latitude, lon:pos.coords.longitude}; save(); loadWeather(); },
+    err => { weatherLoading = false; weatherErr = 'Standort nicht verfügbar – bitte Ort suchen. (' + err.message + ')'; render(); },
+    {timeout:10000, maximumAge:600000}
+  );
+}
+
+const flag = cc => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1F1A5 + c.charCodeAt(0))) : '🌍';
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+let searchSeq = 0;
+
+// Schnellsuche (Open-Meteo, weltweit, beim Tippen). "Ort, Land/Region" filtert nach Land/Region.
+async function searchPlace(q){
+  ui.searchQuery = q; ui.searchExtended = false;
+  const [name, ...rest] = q.split(',').map(s => s.trim());
+  const filter = norm(rest.join(' '));
+  if (!name || name.length < 2) { ui.searchResults = null; render(); return; }
+  const seq = ++searchSeq;
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=20&language=de&format=json`);
+    const d = await r.json();
+    if (seq !== searchSeq) return;
+    let res = (d.results || []).map(x => ({
+      name:x.name, region:[x.admin1, x.country].filter(Boolean).join(', '), cc:x.country_code, lat:x.latitude, lon:x.longitude,
+      hay: norm([x.admin1, x.admin2, x.country, x.country_code].join(' ')),
+    }));
+    if (filter){ const f = res.filter(x => filter.split(/\s+/).every(w => x.hay.includes(w))); if (f.length) res = f; }
+    ui.searchResults = res.slice(0, 10);
+  } catch(e){ if (seq === searchSeq){ ui.searchResults = []; weatherErr = 'Ortssuche fehlgeschlagen.'; } }
+  render();
+}
+
+// Erweiterte Suche (OpenStreetMap/Nominatim): auch Dörfer, Pässe, Berge, Straßen – nur auf Knopfdruck/Enter.
+async function searchPlaceExtended(){
+  const q = ui.searchQuery.trim();
+  if (!q) return;
+  const seq = ++searchSeq;
+  ui.searchResults = null; ui.searchExtended = true; ui.searchLoading = true; render();
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=10&accept-language=de&addressdetails=1`);
+    const d = await r.json();
+    if (seq !== searchSeq) return;
+    ui.searchResults = d.map(x => {
+      const parts = x.display_name.split(',').map(s => s.trim());
+      return {name:x.name || parts[0], region:parts.slice(1).filter(p => !/^\d/.test(p)).slice(-3).join(', '),
+        cc:x.address && x.address.country_code, lat:parseFloat(x.lat), lon:parseFloat(x.lon)};
+    });
+  } catch(e){ if (seq === searchSeq){ ui.searchResults = []; weatherErr = 'Erweiterte Suche fehlgeschlagen.'; } }
+  ui.searchLoading = false; render();
+}
+
+function conditions(){
+  let tOut = null, precip = null, prob = null, code = null, src = 'none';
+  if (weather){
+    const h = ui.startIdx < 0 ? weather.current : weather.hours[ui.startIdx];
+    if (h){ tOut = h.temp; precip = h.precip; prob = h.prob; code = h.code; src = 'weather'; }
+  }
+  if (ui.manualTemp != null){ tOut = ui.manualTemp; src = 'manual'; }
+  const known = tOut != null;
+  if (!known) tOut = state.profile.tPump;
+  const autoWet = (precip || 0) >= 0.1 || (prob || 0) >= 60;
+  const wet = state.wetMode === 'auto' ? autoWet : state.wetMode === 'wet';
+  return {tOut, known, src, precip, prob, code, autoWet, wet, surface:state.surface};
+}
+
+/* ================= Views ================= */
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const v = document.getElementById('view');
+  const ae = document.activeElement, focusId = ae && ae.id, sel = ae && ae.selectionStart;
+  v.innerHTML = tab === 'home' ? viewHome() : tab === 'garage' ? viewGarage() : viewProfile();
+  if (focusId){ const el = document.getElementById(focusId); if (el){ el.focus(); try { el.setSelectionRange(sel, sel); } catch(e){} } }
+}
+
+function resultHtml(bike, cond, res){
+  const cat = catOf(bike);
+  const showPump = Math.abs(cond.tOut - state.profile.tPump) >= 1;
+  const wheel = (lbl, w, t) => `
+    <div class="wheel">
+      <div class="lbl">${lbl}</div>
+      <div class="big">${pVal(w.target)}<span class="unit">${unitLbl()}</span></div>
+      <div class="sub">${modelById(t.model) ? esc(modelById(t.model).name) + '<br>' : ''}${widthLbl(t.width, cat)} · ${esc(TIRE_TYPES[t.type].short)}</div>
+      ${showPump ? `<div class="pump">Bei ${num(state.profile.tPump,0)} °C pumpen auf<br><b>${fmtP(w.pump)}</b></div>` : ''}
+    </div>`;
+  const notes = [...new Set([...res.front.notes.map(n => 'Vorne – ' + n), ...res.rear.notes.map(n => 'Hinten – ' + n)])];
+  if (cond.wet) notes.push('Nässe: Druck um 7 % reduziert für mehr Grip.');
+  return `
+    <div class="result" style="margin-top:8px">
+      ${wheel('Vorne', res.front, bike.front)}
+      ${wheel('Hinten', res.rear, rearTire(bike))}
+    </div>
+    ${notes.map(n => `<div class="note warn">${esc(n)}</div>`).join('')}
+    ${!cond.known ? `<div class="note info">Keine Außentemperatur – es wird angenommen, dass du bei gleicher Temperatur pumpst und fährst.</div>` : ''}`;
+}
+function styleHtml(bike){
+  const cat = catOf(bike), st = CATS[cat].style, f = styleFactor(cat, bike.style);
+  const pct = Math.round((f - 1) * 100);
+  return `
+    <div class="row between"><b id="styleLbl">${styleLabel(cat, bike.style)}</b>
+      <span class="muted small" id="stylePct">${pct > 0 ? '+' : ''}${pct} % Druck</span></div>
+    <input type="range" id="styleRange" min="0" max="100" step="5" value="${bike.style ?? 50}" style="margin-top:10px"
+      aria-label="${st.left} bis ${st.right}">
+    <div class="row between muted small"><span>${st.left}</span><span>${st.right}</span></div>
+    <div class="muted small" style="margin-top:6px">${cat === 'mtb'
+      ? 'Links: mehr Druck für Asphalt und Forstwege (leichtes Rollen). Rechts: weniger Druck für Grip und Dämpfung im Gelände.'
+      : 'Links: weniger Druck für Komfort auf langen Touren. Rechts: Druck mit dem geringsten Rollwiderstand für Rennen.'}</div>`;
+}
+function updateLive(){
+  const bike = currentBike(), cond = conditions(), res = calculate(state.profile, bike, cond);
+  const box = document.getElementById('resultBox'); if (box) box.innerHTML = resultHtml(bike, cond, res);
+  const cat = catOf(bike), f = styleFactor(cat, bike.style), pct = Math.round((f - 1) * 100);
+  const l = document.getElementById('styleLbl'); if (l) l.textContent = styleLabel(cat, bike.style);
+  const p = document.getElementById('stylePct'); if (p) p.textContent = `${pct > 0 ? '+' : ''}${pct} % Druck`;
+}
+
+function viewHome(){
+  const bike = currentBike();
+  const cat = catOf(bike);
+  const cond = conditions();
+  const res = calculate(state.profile, bike, cond);
+
+  const startOpts = [`<option value="-1">Jetzt</option>`].concat(
+    (weather ? weather.hours : []).map((h, i) => {
+      const t = h.time.slice(11, 16), day = h.time.slice(0, 10) !== weather.hours[0].time.slice(0, 10) && i > 0 ? '' : '';
+      return `<option value="${i}" ${ui.startIdx === i ? 'selected' : ''}>${t} Uhr · ${num(h.temp,0)} °C ${wxIcon(h.code)}${day}</option>`;
+    })).join('');
+
+  let wxBlock;
+  if (weatherLoading) wxBlock = `<div class="muted">Wetter wird geladen …</div>`;
+  else if (weather && state.location) {
+    const rainTxt = cond.prob != null ? `Regen ${num(cond.prob,0)} %` : '';
+    wxBlock = `
+      <div class="wx">
+        <div class="icon">${wxIcon(cond.code)}</div>
+        <div style="flex:1">
+          <div class="temp">${num(cond.tOut,1)} °C</div>
+          <div class="muted small">${esc(state.location.name)}${rainTxt ? ' · ' + rainTxt : ''}${cond.precip ? ' · ' + num(cond.precip,1) + ' mm' : ''}</div>
+        </div>
+        <button class="link" data-action="reloadWx" title="Aktualisieren">↻</button>
+      </div>`;
+  } else wxBlock = `<div class="muted small">Kein Ort gewählt – Temperatur unten manuell eingeben oder Standort nutzen.</div>`;
+
+  const search = `
+    <div class="row" style="margin-top:12px">
+      <input type="search" id="placeSearch" placeholder="Ort suchen, z. B. Girona oder Paris, FR" value="${esc(ui.searchQuery)}" style="flex:1" enterkeyhint="search">
+      <button class="btn" data-action="geo" title="Aktuellen Standort verwenden">📍</button>
+    </div>
+    ${ui.searchLoading ? '<div class="muted small" style="padding:8px 2px">Suche in OpenStreetMap …</div>' : ''}
+    ${ui.searchResults ? `<div class="results-list" style="margin-top:6px">${
+      ui.searchResults.length ? ui.searchResults.map((r, i) => `<button data-action="pickPlace" data-i="${i}">${flag(r.cc)} ${esc(r.name)} <span class="muted small">${esc(r.region)}</span></button>`).join('')
+      : '<div class="muted small" style="padding:8px 2px">Nichts gefunden.</div>'}
+      ${!ui.searchExtended ? `<button data-action="extSearch" class="small" style="color:var(--accent);font-weight:600">🔎 Ort nicht dabei? Erweiterte Suche (auch Dörfer &amp; Pässe)</button>` : ''}
+      </div>` : ''}`;
+
+  return `
+    <div class="chips">${state.bikes.map(b =>
+      `<button class="chip ${b.id === bike.id ? 'on' : ''}" data-action="selBike" data-id="${b.id}">${CATS[catOf(b)].icon} ${esc(b.name)}</button>`).join('')}
+      <button class="chip" data-action="addBike">＋</button>
+    </div>
+
+    <div id="resultBox">${resultHtml(bike, cond, res)}</div>
+
+    <h2>${cat === 'mtb' ? 'Gelände: Straße ↔ Offroad' : 'Fahrstil: Komfort ↔ Rennen'}</h2>
+    <div class="card">${styleHtml(bike)}</div>
+
+    <h2>Wetter &amp; Startzeit</h2>
+    <div class="card">
+      ${wxBlock}
+      ${weatherErr ? `<div class="note warn">${esc(weatherErr)}</div>` : ''}
+      ${search}
+      <div class="grid2">
+        <label class="f"><span>Startzeit</span>
+          <select id="startSel" ${weather ? '' : 'disabled'}>${startOpts}</select></label>
+        <label class="f"><span>Temperatur (°C) ${ui.manualTemp != null ? '· <button class="link small" data-action="resetTemp">Wetter</button>' : ''}</span>
+          <input type="number" id="tempIn" inputmode="decimal" step="0.5" value="${cond.known ? num(cond.tOut,1).replace(',', '.') : ''}" placeholder="z. B. 12"></label>
+      </div>
+      <label class="f"><span>Straße${state.wetMode === 'auto' ? ` (automatisch: ${cond.autoWet ? 'nass' : 'trocken'})` : ''}</span></label>
+      <div class="seg">
+        ${[['auto','Auto'],['dry','Trocken'],['wet','Nass']].map(([k,l]) => `<button data-action="wet" data-v="${k}" class="${state.wetMode === k ? 'on' : ''}">${l}</button>`).join('')}
+      </div>
+    </div>
+
+    ${cat === 'road' ? `<h2>Straßenbelag</h2>
+    <div class="chips wrap">${SURFACES.map(s =>
+      `<button class="chip ${state.surface === s.id ? 'on' : ''}" data-action="surface" data-v="${s.id}">${s.label}</button>`).join('')}</div>` : ''}
+
+    <h2>Details</h2>
+    <div class="card">
+      <details>
+        <summary>So wurde gerechnet</summary>
+        <table>
+          <tr><td>Systemgewicht (Fahrer + Ausrüstung + Rad)</td><td>${num(res.ctx.mSys,1)} kg</td></tr>
+          <tr><td>Effektive Breite vorne / hinten</td><td>${num(res.front.wEff,1)} / ${num(res.rear.wEff,1)} mm</td></tr>
+          <tr><td>Gewichtsfaktor</td><td>× ${num(res.ctx.weightF,3)}</td></tr>
+          <tr><td>Vorderrad-Faktor (${num(bike.frontShare,0)} % Last vorne)</td><td>× ${num(res.ctx.frontF,3)}</td></tr>
+          <tr><td>Kategorie</td><td>${CATS[cat].label}</td></tr>
+          ${cat === 'road' ? `<tr><td>Belag</td><td>× ${num(res.ctx.surfaceF,2)}</td></tr>` : ''}
+          <tr><td>Montage vorne / hinten</td><td>× ${num(res.front.typeF,2)} / ${num(res.rear.typeF,2)}</td></tr>
+          <tr><td>Nässe</td><td>× ${cond.wet ? num(WET_F,2) : '1,00'}</td></tr>
+          <tr><td>${cat === 'mtb' ? 'Gelände-Regler' : 'Fahrstil-Regler'} (${esc(styleLabel(cat, bike.style))})</td><td>× ${num(res.ctx.styleF,3)}</td></tr>
+          <tr><td>Temperatur draußen / beim Pumpen</td><td>${num(cond.tOut,1)} / ${num(state.profile.tPump,0)} °C</td></tr>
+        </table>
+      </details>
+    </div>
+    <p class="disclaimer">Empfehlung auf Basis eines Näherungsmodells. Herstellerangaben von Reifen und Felge haben immer Vorrang.<br>Wetterdaten: <a href="https://open-meteo.com" target="_blank" rel="noopener" style="color:inherit">Open-Meteo.com</a></p>`;
+}
+
+function tireSummary(t, cat){
+  const m = modelById(t.model);
+  return `${m ? m.brand + ' ' + m.name + ', ' : ''}${widthLbl(t.width, cat)} ${TIRE_TYPES[t.type].short} · Felge ${t.rimInner} mm ${t.rimType === 'hookless' ? 'hookless' : 'hooked'}`;
+}
+function viewGarage(){
+  return `
+    <h2>Deine Fahrräder</h2>
+    ${state.bikes.map(b => `
+      <div class="card">
+        <div class="bike">
+          <div>
+            <h3>${esc(b.name)}${b.id === state.defaultBikeId ? '<span class="badge">Standard</span>' : ''}</h3>
+            <div class="muted small">${CATS[catOf(b)].icon} ${CATS[catOf(b)].label} · ${num(b.weight,1)} kg · Last vorne ${num(b.frontShare,0)} %</div>
+            <div class="small" style="margin-top:6px">V: ${esc(tireSummary(b.front, catOf(b)))}</div>
+            <div class="small">H: ${esc(tireSummary(rearTire(b), catOf(b)))}</div>
+          </div>
+          <button class="btn" data-action="editBike" data-id="${b.id}">Bearbeiten</button>
+        </div>
+      </div>`).join('')}
+    <button class="btn primary block" style="margin-top:16px" data-action="addBike">＋ Fahrrad hinzufügen</button>`;
+}
+
+function viewProfile(){
+  const p = state.profile;
+  return `
+    <h2>Fahrer</h2>
+    <div class="card">
+      <div class="grid2">
+        <label class="f"><span>Körpergewicht (kg)</span><input type="number" inputmode="decimal" id="pWeight" value="${p.weight}" step="0.5"></label>
+        <label class="f"><span>Ausrüstung (kg)</span><input type="number" inputmode="decimal" id="pGear" value="${p.gear}" step="0.5"></label>
+      </div>
+      <div class="muted small" style="margin-top:6px">Ausrüstung = Kleidung, Flaschen, Taschen, Werkzeug.</div>
+    </div>
+
+    <h2>Einstellungen</h2>
+    <div class="card">
+      <label class="f"><span>Einheit</span></label>
+      <div class="seg">
+        <button data-action="unit" data-v="bar" class="${p.unit === 'bar' ? 'on' : ''}">bar</button>
+        <button data-action="unit" data-v="psi" class="${p.unit === 'psi' ? 'on' : ''}">psi</button>
+      </div>
+      <label class="f"><span>Temperatur beim Pumpen (°C)</span><input type="number" inputmode="decimal" id="pPump" value="${p.tPump}" step="1"></label>
+      <div class="muted small" style="margin-top:6px">Wo du pumpst (Wohnung, Keller, Garage). Daraus wird der Pumpdruck berechnet.</div>
+      <div class="muted small" style="margin-top:10px">Den Regler für Fahrstil bzw. Gelände findest du auf der Druck-Seite – er wird pro Fahrrad gespeichert.</div>
+    </div>
+
+    <h2>Daten</h2>
+    <div class="card">
+      <div class="muted small">Alle Daten bleiben nur in diesem Browser gespeichert.</div>
+      <button class="btn danger" style="margin-top:12px" data-action="reset">Alles zurücksetzen</button>
+    </div>
+    <p class="disclaimer">Modell: Referenzdruck nach effektiver Reifenbreite, skaliert mit Systemgewicht, korrigiert um Belag, Montage, Nässe und Fahrstil (Rennrad) bzw. Straße↔Offroad (MTB); Pumpdruck über Gay-Lussac aus Außen- und Pumptemperatur. Hookless-Felgen max. 5 bar.</p>`;
+}
+
+/* ================= Fahrrad-Dialog ================= */
+let editingId = null;
+const WIDTH_SUGGEST = {road:[23,25,26,28,30,32,35], mtb:[2.0,2.1,2.2,2.25,2.3,2.35,2.4,2.5,2.6]};
+function tireFields(prefix, t, cat){
+  const models = modelsFor(cat);
+  const brands = [...new Set(models.map(m => m.brand))];
+  const m = modelById(t.model);
+  const inch = cat === 'mtb';
+  return `
+    <label class="f"><span>Reifenmodell</span><select name="${prefix}model" data-prefix="${prefix}">
+      <option value="">Anderes / eigenes Modell</option>
+      ${brands.map(b => `<optgroup label="${b}">${models.filter(x => x.brand === b).map(x =>
+        `<option value="${x.id}" ${t.model === x.id ? 'selected' : ''}>${x.brand} ${x.name}${x.tr && !inch ? ' (TR)' : ''}</option>`).join('')}</optgroup>`).join('')}
+    </select></label>
+    <div class="muted small" id="${prefix}modelInfo" style="margin-top:4px">${modelInfo(m, cat)}</div>
+    <div class="grid2">
+      <label class="f" style="grid-column:1/-1"><span>Montage</span><select name="${prefix}type">${typeOptions(t.type, m, cat)}</select></label>
+      <label class="f"><span>Reifenbreite (${inch ? 'Zoll' : 'mm'})</span><input type="number" name="${prefix}width" list="${prefix}widths" inputmode="decimal"
+        min="${inch ? 1.5 : 18}" max="${inch ? 3.0 : 45}" step="${inch ? 0.05 : 1}" value="${toDisp(t.width, cat)}" required>
+        <datalist id="${prefix}widths">${(m ? m.widths : WIDTH_SUGGEST[cat]).map(w => `<option value="${w}">`).join('')}</datalist></label>
+      <label class="f"><span>Felge innen (mm)</span><input type="number" name="${prefix}rimInner" inputmode="decimal" min="13" max="45" step="0.5" value="${t.rimInner}" required></label>
+      <label class="f" style="grid-column:1/-1"><span>Felgentyp</span><select name="${prefix}rimType">
+        <option value="hooked" ${t.rimType === 'hooked' ? 'selected' : ''}>Hooked (mit Haken)</option>
+        <option value="hookless" ${t.rimType === 'hookless' ? 'selected' : ''}>Hookless</option></select></label>
+      <label class="f"><span>Max. Druck Reifen (bar, optional)</span><input type="number" name="${prefix}max" inputmode="decimal" step="0.1" value="${t.max ?? ''}"></label>
+      <label class="f"><span>Min. Druck Reifen (bar, optional)</span><input type="number" name="${prefix}min" inputmode="decimal" step="0.1" value="${t.min ?? ''}"></label>
+    </div>`;
+}
+function modelInfo(m, cat){
+  if (!m) return 'Montage und Breite frei wählbar.';
+  const ws = `${m.widths.map(w => cat === 'mtb' ? w + '″' : w).join(', ')}${cat === 'mtb' ? '' : ' mm'}`;
+  return `${m.tr ? '✅ Tubeless-ready – Tubeless, TPU, Latex oder Butyl möglich' : '⚠️ Nur mit Schlauch (TPU, Latex oder Butyl)'} · Breiten: ${ws}`;
+}
+function typeOptions(sel, m, cat){
+  return Object.entries(TIRE_TYPES).filter(([k]) => (k in CATS[cat].typeF) && (!m || (k !== 'tubular' && (m.tr || k !== 'tubeless'))))
+    .map(([k,v]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${v.label}</option>`).join('');
+}
+function onModelChange(sel){
+  const f = sel.form, p = sel.dataset.prefix, m = modelById(sel.value), cat = draft.category;
+  const typeSel = f[p + 'type'];
+  let cur = typeSel.value;
+  if (m && (cur === 'tubular' || (!m.tr && cur === 'tubeless'))) cur = m.tr ? 'tubeless' : 'tubeTPU';
+  typeSel.innerHTML = typeOptions(cur, m, cat);
+  typeSel.value = cur;
+  document.getElementById(p + 'modelInfo').textContent = modelInfo(m, cat);
+  document.getElementById(p + 'widths').innerHTML = (m ? m.widths : WIDTH_SUGGEST[cat]).map(w => `<option value="${w}">`).join('');
+  const w = parseNum(f[p + 'width'].value);
+  if (m && !m.widths.includes(w)) f[p + 'width'].value = m.widths.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a);
+}
+let draft = null;
+function openBikeDialog(id){
+  editingId = id;
+  const src = id ? state.bikes.find(x => x.id === id) : newBike('');
+  draft = JSON.parse(JSON.stringify(src));
+  draft.category = catOf(draft);
+  renderBikeForm();
+  document.getElementById('bikeDialog').showModal();
+}
+// Kategorie wechseln: Gewicht, Lastverteilung und Reifen auf passende Standardwerte setzen
+function switchCategory(cat){
+  const f = document.getElementById('bikeForm');
+  draft.name = f.elements.namedItem('name').value;
+  if (draft.category === cat) return;
+  draft.category = cat;
+  draft.weight = CATS[cat].weight; draft.frontShare = CATS[cat].frontShare;
+  draft.front = defaultTire(cat); draft.rear = defaultTire(cat); draft.sameRear = true;
+  renderBikeForm();
+}
+function renderBikeForm(){
+  const b = draft, id = editingId, cat = b.category;
+  const f = document.getElementById('bikeForm');
+  f.innerHTML = `
+    <h3>${id ? 'Fahrrad bearbeiten' : 'Neues Fahrrad'}</h3>
+    <label class="f"><span>Art</span></label>
+    <div class="seg">${Object.entries(CATS).map(([k, c]) =>
+      `<button type="button" data-action="dlgCat" data-v="${k}" class="${cat === k ? 'on' : ''}">${c.icon} ${c.label}</button>`).join('')}</div>
+    <label class="f"><span>Name</span><input type="text" name="name" value="${esc(b.name)}" placeholder="${cat === 'mtb' ? 'z. B. Trailbike' : 'z. B. Canyon Ultimate'}" required maxlength="40"></label>
+    <div class="grid2">
+      <label class="f"><span>Gewicht Rad (kg)</span><input type="number" name="weight" inputmode="decimal" min="4" max="30" step="0.1" value="${b.weight}" required></label>
+      <label class="f"><span>Last vorne (%)</span><input type="number" name="frontShare" inputmode="decimal" min="30" max="60" step="1" value="${b.frontShare}" required></label>
+    </div>
+    <fieldset><legend>Vorderreifen</legend>${tireFields('f_', b.front, cat)}</fieldset>
+    <label class="check"><input type="checkbox" name="sameRear" ${b.sameRear ? 'checked' : ''}> Hinterreifen wie vorne</label>
+    <fieldset id="rearSet" class="${b.sameRear ? 'hidden' : ''}"><legend>Hinterreifen</legend>${tireFields('r_', b.rear, cat)}</fieldset>
+    <label class="check"><input type="checkbox" name="isDefault" ${state.defaultBikeId === b.id ? 'checked' : ''}> Als Standardrad verwenden</label>
+    <div class="actions">
+      ${id && state.bikes.length > 1 ? `<button type="button" class="btn danger" data-action="delBike">Löschen</button>` : ''}
+      ${id ? `<button type="button" class="btn" data-action="dupBike">Duplizieren</button>` : ''}
+      <span class="sp"></span>
+      <button type="button" class="btn" data-action="closeDlg">Abbrechen</button>
+      <button type="submit" class="btn primary">Speichern</button>
+    </div>`;
+  f.f_model.addEventListener('change', e => onModelChange(e.target));
+  f.r_model.addEventListener('change', e => onModelChange(e.target));
+  f.sameRear.addEventListener('change', e => document.getElementById('rearSet').classList.toggle('hidden', e.target.checked));
+}
+function readTire(fd, prefix, cat){
+  const w = parseNum(fd.get(prefix + 'width'));
+  return {
+    model: fd.get(prefix + 'model') || '',
+    type: fd.get(prefix + 'type'),
+    width: w != null ? fromDisp(w, cat) : defaultTire(cat).width,
+    rimInner: parseNum(fd.get(prefix + 'rimInner')) ?? CATS[cat].rimRef,
+    rimType: fd.get(prefix + 'rimType'),
+    max: parseNum(fd.get(prefix + 'max')),
+    min: parseNum(fd.get(prefix + 'min')),
+  };
+}
+document.getElementById('bikeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const existing = editingId && state.bikes.find(x => x.id === editingId);
+  const cat = draft.category;
+  const b = existing || newBike('', cat);
+  if (b.category !== cat) b.style = 50;
+  b.category = cat;
+  b.name = (fd.get('name') || '').trim() || CATS[cat].label;
+  b.weight = parseNum(fd.get('weight')) ?? CATS[cat].weight;
+  b.frontShare = parseNum(fd.get('frontShare')) ?? CATS[cat].frontShare;
+  b.front = readTire(fd, 'f_', cat);
+  b.sameRear = fd.get('sameRear') === 'on';
+  b.rear = b.sameRear ? Object.assign({}, b.front) : readTire(fd, 'r_', cat);
+  if (!existing) state.bikes.push(b);
+  if (fd.get('isDefault') === 'on' || !state.defaultBikeId) state.defaultBikeId = b.id;
+  state.selectedBikeId = b.id;
+  save();
+  document.getElementById('bikeDialog').close();
+  render();
+});
+
+/* ================= Events ================= */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-action]');
+  if (!t) return;
+  if (t.dataset.tab){ tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const a = t.dataset.action;
+  switch (a){
+    case 'selBike': state.selectedBikeId = t.dataset.id; save(); render(); break;
+    case 'addBike': openBikeDialog(null); break;
+    case 'editBike': openBikeDialog(t.dataset.id); break;
+    case 'closeDlg': document.getElementById('bikeDialog').close(); break;
+    case 'dlgCat': switchCategory(t.dataset.v); break;
+    case 'delBike': {
+      const b = state.bikes.find(x => x.id === editingId);
+      if (b && confirm(`„${b.name}“ wirklich löschen?`)){
+        state.bikes = state.bikes.filter(x => x.id !== editingId);
+        if (state.defaultBikeId === editingId) state.defaultBikeId = state.bikes[0].id;
+        if (state.selectedBikeId === editingId) state.selectedBikeId = state.defaultBikeId;
+        save(); document.getElementById('bikeDialog').close(); render();
+      }
+      break;
+    }
+    case 'dupBike': {
+      const b = state.bikes.find(x => x.id === editingId);
+      const c = JSON.parse(JSON.stringify(b)); c.id = uid(); c.name = b.name + ' (Kopie)';
+      state.bikes.push(c); save(); document.getElementById('bikeDialog').close(); render(); openBikeDialog(c.id);
+      break;
+    }
+    case 'surface': state.surface = t.dataset.v; save(); render(); break;
+    case 'wet': state.wetMode = t.dataset.v; save(); render(); break;
+    case 'unit': state.profile.unit = t.dataset.v; save(); render(); break;
+    case 'geo': ui.searchResults = null; ui.searchQuery = ''; ui.manualTemp = null; useMyLocation(); break;
+    case 'reloadWx': loadWeather(); break;
+    case 'extSearch': clearTimeout(searchTimer); searchPlaceExtended(); break;
+    case 'resetTemp': ui.manualTemp = null; render(); break;
+    case 'pickPlace': {
+      const r = ui.searchResults[+t.dataset.i];
+      state.location = {name:r.name, lat:r.lat, lon:r.lon};
+      ui.searchResults = null; ui.searchQuery = ''; ui.manualTemp = null; ui.startIdx = -1;
+      save(); loadWeather();
+      break;
+    }
+    case 'reset':
+      if (confirm('Alle Fahrräder und Einstellungen löschen?')){
+        try { localStorage.removeItem(STORE_KEY); } catch(e){}
+        state = load(); weather = null; ui = {startIdx:-1, manualTemp:null, searchResults:null, searchQuery:''}; render();
+      }
+      break;
+  }
+});
+
+let searchTimer;
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'placeSearch' && e.key === 'Enter'){ e.preventDefault(); clearTimeout(searchTimer); ui.searchQuery = e.target.value; searchPlaceExtended(); }
+});
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'placeSearch'){ clearTimeout(searchTimer); const q = e.target.value; searchTimer = setTimeout(() => searchPlace(q), 350); }
+  if (id === 'styleRange'){ currentBike().style = parseInt(e.target.value, 10); save(); updateLive(); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.id, v = parseNum(e.target.value);
+  if (id === 'startSel'){ ui.startIdx = parseInt(e.target.value, 10); ui.manualTemp = null; render(); }
+  else if (id === 'tempIn'){ ui.manualTemp = v; render(); }
+  else if (id === 'pWeight' && v != null && v > 20 && v < 250){ state.profile.weight = v; save(); render(); }
+  else if (id === 'pGear' && v != null && v >= 0 && v < 30){ state.profile.gear = v; save(); render(); }
+  else if (id === 'pPump' && v != null && v > -30 && v < 50){ state.profile.tPump = v; save(); render(); }
+});
+
+render();
+if (state.location) loadWeather();
+</script>
+</body>
+</html>
