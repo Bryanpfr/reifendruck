@@ -129,7 +129,7 @@ const INCH = 25.4;
 const CATS = {
   road: {
     label:'Rennrad', icon:'🚲', minBar:2.0, rimRef:19, frontShare:45, weight:8, widthUnit:'mm',
-    ref:[[23,6.9],[25,6.0],[28,5.0],[30,4.6],[32,4.1],[35,3.6]],
+    ref:[[23,6.9],[25,6.0],[28,5.0],[30,4.6],[32,4.1],[35,3.6],[40,3.0],[45,2.5],[50,2.1]],
     typeF:{tubeless:0.95, tubeTPU:0.97, tubeLatex:0.97, tubeButyl:1.00, tubular:1.00},
     // Regler 0 = Komfort, 50 = Ausgewogen, 100 = Rennen (geringster Rollwiderstand)
     style:{left:'Komfort', right:'Rennen', lo:-0.08, hi:+0.05,
@@ -144,6 +144,9 @@ const CATS = {
       steps:['Asphalt / Straße','Überwiegend Straße','Gemischt','Überwiegend Trail','Offroad / Trail']},
   },
 };
+// Gravelreifen am Rennrad: Belag steckt (wie beim MTB) im Regler statt in den Belag-Chips
+const GRAVEL_STYLE = {left:'Asphalt', right:'Schotter', lo:+0.05, hi:-0.15,
+  steps:['Asphalt / Straße','Überwiegend Straße','Gemischt','Überwiegend Schotter','Schotter / Trail']};
 const catOf = b => CATS[b && b.category] ? b.category : 'road';
 const SURFACES = [
   {id:'perfect', label:'Perfekter Asphalt', f:1.03},
@@ -181,6 +184,7 @@ const ROAD_MODELS = [
   {id:'goodyear-f1r',      brand:'Goodyear',    name:'Eagle F1 R TLR',             tr:true,  widths:[25,28,30,32]},
   {id:'panaracer-agilest', brand:'Panaracer',   name:'Agilest TLR',                tr:true,  widths:[25,28,30]},
   {id:'zipp-tangente',     brand:'Zipp',        name:'Tangente Course R',          tr:true,  widths:[28,30]},
+  {id:'spec-pathfinder',   brand:'Specialized', name:'Pathfinder Pro',             tr:true, gravel:true, widths:[38,42,47]},
 ];
 const MTB_MODELS = [
   {id:'maxxis-dhf',        brand:'Maxxis',      name:'Minion DHF',          tr:true, widths:[2.3,2.5,2.6]},
@@ -214,11 +218,13 @@ const modelsFor = cat => TIRE_MODELS.filter(m => m.cat === cat);
 const toDisp = (mm, cat) => CATS[cat].widthUnit === 'in' ? Math.round(mm / INCH * 100) / 100 : Math.round(mm);
 const fromDisp = (v, cat) => CATS[cat].widthUnit === 'in' ? v * INCH : v;
 const widthLbl = (mm, cat) => CATS[cat].widthUnit === 'in' ? `${num(toDisp(mm, cat), 2).replace(/,?0+$/, '')}″` : `${Math.round(mm)} mm`;
-function styleFactor(cat, s){
-  const st = CATS[cat].style; s = Math.min(100, Math.max(0, s ?? 50));
+const isGravel = b => catOf(b) === 'road' && [b.front, rearTire(b)].some(t => (modelById(t && t.model) || {}).gravel);
+const styleOf = b => isGravel(b) ? GRAVEL_STYLE : CATS[catOf(b)].style;
+function styleFactor(st, s){
+  s = Math.min(100, Math.max(0, s ?? 50));
   return s < 50 ? 1 + st.lo * (50 - s) / 50 : 1 + st.hi * (s - 50) / 50;
 }
-const styleLabel = (cat, s) => CATS[cat].style.steps[Math.min(4, Math.floor((s ?? 50) / 20))];
+const styleLabel = (st, s) => st.steps[Math.min(4, Math.floor((s ?? 50) / 20))];
 
 /* ================= Berechnung ================= */
 function lerp(a, b, w){ return a[1] + (w - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); }
@@ -265,10 +271,10 @@ function calculate(profile, bike, cond){
     mSys, cat,
     weightF: 1 + 0.9 * (mSys / 80 - 1),
     frontF: Math.pow(s / (1 - s), 0.4),
-    // MTB: Belag steckt im Straße↔Offroad-Regler
-    surfaceF: cat === 'mtb' ? 1 : (SURFACES.find(x => x.id === cond.surface) || SURFACES[1]).f,
+    // MTB/Gravel: Belag steckt im Gelände-Regler
+    surfaceF: cat === 'mtb' || isGravel(bike) ? 1 : (SURFACES.find(x => x.id === cond.surface) || SURFACES[1]).f,
     wet: cond.wet,
-    styleF: styleFactor(cat, bike.style),
+    styleF: styleFactor(styleOf(bike), bike.style),
     tPump: profile.tPump,
     tOut: cond.tOut,
   };
@@ -470,29 +476,30 @@ function resultHtml(bike, cond, res){
     ${!cond.known ? `<div class="note info">Keine Außentemperatur – es wird angenommen, dass du bei gleicher Temperatur pumpst und fährst.</div>` : ''}`;
 }
 function styleHtml(bike){
-  const cat = catOf(bike), st = CATS[cat].style, f = styleFactor(cat, bike.style);
+  const cat = catOf(bike), st = styleOf(bike), f = styleFactor(st, bike.style);
   const pct = Math.round((f - 1) * 100);
   return `
-    <div class="row between"><b id="styleLbl">${styleLabel(cat, bike.style)}</b>
+    <div class="row between"><b id="styleLbl">${styleLabel(st, bike.style)}</b>
       <span class="muted small" id="stylePct">${pct > 0 ? '+' : ''}${pct} % Druck</span></div>
     <input type="range" id="styleRange" min="0" max="100" step="5" value="${bike.style ?? 50}" style="margin-top:10px"
       aria-label="${st.left} bis ${st.right}">
     <div class="row between muted small"><span>${st.left}</span><span>${st.right}</span></div>
     <div class="muted small" style="margin-top:6px">${cat === 'mtb'
       ? 'Links: mehr Druck für Asphalt und Forstwege (leichtes Rollen). Rechts: weniger Druck für Grip und Dämpfung im Gelände.'
+      : isGravel(bike) ? 'Links: mehr Druck für Asphalt (leichtes Rollen). Rechts: weniger Druck für Grip und Komfort auf Schotter und Trails.'
       : 'Links: weniger Druck für Komfort auf langen Touren. Rechts: Druck mit dem geringsten Rollwiderstand für Rennen.'}</div>`;
 }
 function updateLive(){
   const bike = currentBike(), cond = conditions(), res = calculate(state.profile, bike, cond);
   const box = document.getElementById('resultBox'); if (box) box.innerHTML = resultHtml(bike, cond, res);
-  const cat = catOf(bike), f = styleFactor(cat, bike.style), pct = Math.round((f - 1) * 100);
-  const l = document.getElementById('styleLbl'); if (l) l.textContent = styleLabel(cat, bike.style);
+  const st = styleOf(bike), f = styleFactor(st, bike.style), pct = Math.round((f - 1) * 100);
+  const l = document.getElementById('styleLbl'); if (l) l.textContent = styleLabel(st, bike.style);
   const p = document.getElementById('stylePct'); if (p) p.textContent = `${pct > 0 ? '+' : ''}${pct} % Druck`;
 }
 
 function viewHome(){
   const bike = currentBike();
-  const cat = catOf(bike);
+  const cat = catOf(bike), gravel = isGravel(bike);
   const cond = conditions();
   const res = calculate(state.profile, bike, cond);
 
@@ -537,7 +544,7 @@ function viewHome(){
 
     <div id="resultBox">${resultHtml(bike, cond, res)}</div>
 
-    <h2>${cat === 'mtb' ? 'Gelände: Straße ↔ Offroad' : 'Fahrstil: Komfort ↔ Rennen'}</h2>
+    <h2>${cat === 'mtb' ? 'Gelände: Straße ↔ Offroad' : gravel ? 'Gelände: Straße ↔ Schotter' : 'Fahrstil: Komfort ↔ Rennen'}</h2>
     <div class="card">${styleHtml(bike)}</div>
 
     <h2>Wetter &amp; Startzeit</h2>
@@ -557,7 +564,7 @@ function viewHome(){
       </div>
     </div>
 
-    ${cat === 'road' ? `<h2>Straßenbelag</h2>
+    ${cat === 'road' && !gravel ? `<h2>Straßenbelag</h2>
     <div class="chips wrap">${SURFACES.map(s =>
       `<button class="chip ${state.surface === s.id ? 'on' : ''}" data-action="surface" data-v="${s.id}">${s.label}</button>`).join('')}</div>` : ''}
 
@@ -571,10 +578,10 @@ function viewHome(){
           <tr><td>Gewichtsfaktor</td><td>× ${num(res.ctx.weightF,3)}</td></tr>
           <tr><td>Vorderrad-Faktor (${num(bike.frontShare,0)} % Last vorne)</td><td>× ${num(res.ctx.frontF,3)}</td></tr>
           <tr><td>Kategorie</td><td>${CATS[cat].label}</td></tr>
-          ${cat === 'road' ? `<tr><td>Belag</td><td>× ${num(res.ctx.surfaceF,2)}</td></tr>` : ''}
+          ${cat === 'road' && !gravel ? `<tr><td>Belag</td><td>× ${num(res.ctx.surfaceF,2)}</td></tr>` : ''}
           <tr><td>Montage vorne / hinten</td><td>× ${num(res.front.typeF,2)} / ${num(res.rear.typeF,2)}</td></tr>
           <tr><td>Nässe</td><td>× ${cond.wet ? num(WET_F,2) : '1,00'}</td></tr>
-          <tr><td>${cat === 'mtb' ? 'Gelände-Regler' : 'Fahrstil-Regler'} (${esc(styleLabel(cat, bike.style))})</td><td>× ${num(res.ctx.styleF,3)}</td></tr>
+          <tr><td>${cat === 'mtb' || gravel ? 'Gelände-Regler' : 'Fahrstil-Regler'} (${esc(styleLabel(styleOf(bike), bike.style))})</td><td>× ${num(res.ctx.styleF,3)}</td></tr>
           <tr><td>Temperatur draußen / beim Pumpen</td><td>${num(cond.tOut,1)} / ${num(state.profile.tPump,0)} °C</td></tr>
         </table>
       </details>
